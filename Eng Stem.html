@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STEM Interview Pro - Infinite Mode</title>
+    <style>
+        /* --- Default (Light) Theme Variables --- */
+        :root {
+            --primary: #8a2be2; --secondary: #4169e1; --accent: #ff4757;
+            --success: #2ed573; --warning: #ffa502; --dark: #2f3542;
+            --light: #f1f2f6; --white: #ffffff; --border: #dfe4ea;
+            --chat-bot: #e0f7fa; --chat-user: #4169e1;
+        }
+
+        body.dark-theme {
+            --primary: #9b59b6; --secondary: #34495e; --accent: #e74c3c;
+            --success: #2ecc71; --warning: #f1c40f; --dark: #ecf0f1;
+            --light: #2c3e50; --white: #1e272e; --border: #4b6584;
+            --chat-bot: #34495e; --chat-user: #9b59b6;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; padding: 0; background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%); height: 100vh; display: flex; justify-content: center; align-items: center; color: var(--dark); transition: background 0.3s, color 0.3s; }
+
+        .app-container { width: 95%; max-width: 900px; height: 90vh; background-color: var(--white); border-radius: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); display: flex; flex-direction: column; overflow: hidden; position: relative; transition: background-color 0.3s; }
+        .hidden { display: none !important; }
+
+        .app-header { background: linear-gradient(90deg, var(--secondary), var(--primary)); color: #ffffff; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 1.2rem; font-weight: bold; z-index: 10; }
+        .header-btn { background: rgba(255,255,255,0.2); border: none; color: white; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 1rem; transition: background 0.2s; }
+        .header-btn:hover { background: rgba(255,255,255,0.4); }
+
+        .screen { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; background-color: var(--light); transition: background-color 0.3s; }
+
+        input, select { width: 100%; padding: 12px; margin: 10px 0 20px; border: 2px solid var(--border); border-radius: 10px; font-size: 1rem; outline: none; background: var(--white); color: var(--dark); }
+        input:focus, select:focus { border-color: var(--primary); }
+        .btn { background-color: var(--primary); color: white; border: none; padding: 12px 25px; border-radius: 25px; font-size: 1.1rem; cursor: pointer; width: 100%; font-weight: bold; transition: 0.2s; }
+        .btn:hover { transform: scale(1.02); filter: brightness(1.1); }
+        .btn-stop { background-color: var(--accent); width: auto; animation: pulse-stop 2s infinite; }
+
+        .dashboard-layout { display: flex; gap: 20px; height: 100%; }
+        .sidebar { width: 220px; background: var(--white); border-radius: 15px; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+        .menu-item { padding: 12px; border-radius: 10px; cursor: pointer; font-weight: 500; display: flex; align-items: center; gap: 10px; }
+        .menu-item:hover, .menu-item.active { background: var(--secondary); color: white; }
+        .main-dash { flex: 1; display: flex; flex-direction: column; gap: 20px; overflow-y: auto; }
+        .card { background: var(--white); padding: 20px; border-radius: 15px; }
+
+        .chat-wrapper { display: flex; flex-direction: column; height: 100%; background: var(--white); border-radius: 15px; overflow: hidden; }
+        .chat-box { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; }
+        .message { max-width: 75%; padding: 12px 18px; border-radius: 20px; line-height: 1.4; animation: fadeIn 0.3s; }
+        .bot-message { background-color: var(--chat-bot); color: var(--dark); align-self: flex-start; border-bottom-left-radius: 5px; }
+        .user-message { background-color: var(--chat-user); color: white; align-self: flex-end; border-bottom-right-radius: 5px; }
+        .input-area { display: flex; padding: 15px; background: var(--white); border-top: 1px solid var(--border); gap: 10px; }
+        .icon-btn { border: none; border-radius: 50%; width: 45px; height: 45px; cursor: pointer; color: white; font-size: 1.2rem; display: flex; justify-content: center; align-items: center; }
+        .mic-btn { background-color: var(--accent); } .send-btn { background-color: var(--success); }
+        .mic-btn.recording { animation: pulse 1.5s infinite; }
+
+        .stars-container { font-size: 4rem; text-align: center; margin: 20px 0; color: #dcdde1; }
+        .star { color: #dcdde1; transition: color 0.3s; }
+        .star.filled { color: var(--warning); }
+        .history-item { background: var(--white); padding: 15px; border-radius: 10px; margin-bottom: 10px; border-left: 5px solid var(--primary); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 71, 87, 0.7); } 70% { box-shadow: 0 0 0 15px rgba(255, 71, 87, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 71, 87, 0); } }
+        @keyframes pulse-stop { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+        
+        @media (max-width: 600px) { .dashboard-layout { flex-direction: column; } .sidebar { width: 100%; flex-direction: row; overflow-x: auto; padding: 10px; } .menu-item { white-space: nowrap; } }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="app-header">
+            <button id="back-btn" class="header-btn hidden" onclick="goBack()">⬅️ Back</button>
+            <span id="header-title">👨‍💻 STEM Interview Pro</span>
+            <button id="stop-btn" class="header-btn btn-stop hidden" onclick="stopInterview()">🛑 End Interview</button>
+        </div>
+
+        <div id="login-screen" class="screen" style="align-items: center; justify-content: center; background: var(--white);">
+            <div style="width: 100%; max-width: 350px; text-align: center;">
+                <h1 style="color: var(--primary);">Welcome</h1>
+                <p>Log in to access your saved progress.</p>
+                <input type="text" id="login-name" placeholder="Your Name" value="STEM Scholar">
+                <input type="password" id="login-pass" placeholder="Password" value="password123">
+                <button class="btn" onclick="login()">Log In 🚀</button>
+            </div>
+        </div>
+
+        <div id="main-app-screen" class="screen hidden" style="padding: 15px;">
+            <div class="dashboard-layout">
+                <div class="sidebar">
+                    <div class="menu-item active" onclick="switchTab('home')">🏠 Home</div>
+                    <div class="menu-item" onclick="switchTab('progress')">📊 My Progress</div>
+                    <div class="menu-item" onclick="switchTab('settings')">⚙️ Settings</div>
+                </div>
+                <div class="main-dash">
+                    <div id="tab-home" class="tab-content">
+                        <div class="card">
+                            <h2>Welcome back, <span id="display-name">Student</span>! 🎓</h2>
+                            <p>You have completed <strong id="dash-total-interviews">0</strong> interviews.</p>
+                        </div>
+                        <div class="card" style="text-align: center; padding: 40px 20px; margin-top: 20px;">
+                            <h3>Ready for Infinite Practice?</h3>
+                            <p style="color: #666; margin-bottom: 20px;">The AI will keep asking unique questions until you click <strong>End Interview</strong>.</p>
+                            <button class="btn" style="max-width: 250px;" onclick="startInterview()">▶️ Start Mock Interview</button>
+                        </div>
+                    </div>
+                    <div id="tab-progress" class="tab-content hidden">
+                        <div class="card"><h2>📊 Performance History</h2><p>Average Score: <strong id="prog-avg-stars" style="color: var(--warning); font-size: 1.2rem;">0 ⭐</strong></p></div>
+                        <h3 style="margin-top: 20px;">Past Interviews:</h3><div id="progress-list"></div>
+                    </div>
+                    <div id="tab-settings" class="tab-content hidden">
+                        <div class="card">
+                            <h2>⚙️ Profile & Preferences</h2>
+                            <label><strong>Profile Name:</strong></label><input type="text" id="set-name" onchange="saveSettings()">
+                            <label><strong>AI Voice:</strong></label><select id="voice-select" onchange="saveSettings()"></select>
+                            <label><strong>App Theme:</strong></label><select id="theme-select" onchange="saveSettings()"><option value="light">☀️ Light Mode</option><option value="dark">🌙 Dark Mode</option></select>
+                            <hr style="border: 1px solid var(--border); margin: 30px 0;">
+                            <button class="btn" style="background: var(--dark);" onclick="logout()">🚪 Log Out</button>
+                            <button class="btn" style="background: var(--accent); margin-top: 15px;" onclick="clearData()">🗑️ Clear Data</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="interview-screen" class="screen hidden" style="padding: 10px;">
+            <div class="chat-wrapper">
+                <div class="chat-box" id="chat-box"></div>
+                <div class="input-area">
+                    <button class="icon-btn mic-btn" id="mic-btn" onclick="toggleMic()" title="Voice Input">🎙️</button>
+                    <input type="text" id="user-input" placeholder="Type or say your answer..." onkeypress="handleKeyPress(event)" style="margin: 0; flex: 1; border: none; border-radius: 20px; padding: 10px 15px; background: var(--light); color: var(--dark);">
+                    <button class="icon-btn send-btn" onclick="sendMessage()" title="Send">➤</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="feedback-screen" class="screen hidden">
+            <div class="card" style="text-align: center;">
+                <h2>Interview Complete!</h2>
+                <div class="stars-container" id="stars-display">
+                    <span class="star" id="star-1">★</span><span class="star" id="star-2">★</span><span class="star" id="star-3">★</span><span class="star" id="star-4">★</span><span class="star" id="star-5">★</span>
+                </div>
+                <h3 id="feedback-greeting"></h3>
+                <p id="feedback-summary"></p>
+            </div>
+            <div id="feedback-list" style="margin-top: 20px;"></div>
+            <div style="text-align: center; margin-top: 20px; margin-bottom: 20px;">
+                <button class="btn" style="max-width: 250px;" onclick="showMainApp('home')">🏠 Back to Dashboard</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA & THEME ---
+        let appData = JSON.parse(localStorage.getItem('interviewTrainerData')) || { profile: { name: 'STEM Scholar' }, settings: { theme: 'light', voiceURI: '' }, interviews: [] };
+        function saveData() { localStorage.setItem('interviewTrainerData', JSON.stringify(appData)); }
+        const synth = window.speechSynthesis; let voices = [];
+
+        function applyTheme() { document.body.classList.toggle('dark-theme', appData.settings.theme === 'dark'); }
+        function populateVoiceList() {
+            voices = synth.getVoices();
+            const voiceSelect = document.getElementById('voice-select'); voiceSelect.innerHTML = '';
+            voices.forEach((v) => {
+                if(v.lang.includes('en')) {
+                    const opt = document.createElement('option'); opt.textContent = `${v.name} (${v.lang})`; opt.value = v.voiceURI;
+                    if(v.voiceURI === appData.settings.voiceURI) opt.selected = true;
+                    voiceSelect.appendChild(opt);
+                }
+            });
+            if (!appData.settings.voiceURI && voices.length > 0) { appData.settings.voiceURI = voiceSelect.options[0].value; saveData(); }
+        }
+        if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = populateVoiceList;
+
+        // --- NAVIGATION ---
+        function showScreen(screenId, title) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+            document.getElementById(screenId).classList.remove('hidden');
+            document.getElementById('header-title').innerText = title;
+            document.getElementById('back-btn').classList.add('hidden');
+            document.getElementById('stop-btn').classList.add('hidden');
+            if (screenId === 'interview-screen') document.getElementById('stop-btn').classList.remove('hidden');
+        }
+        function showMainApp(tab = 'home') {
+            showScreen('main-app-screen', '👨‍💻 STEM Interview Pro'); switchTab(tab);
+            document.getElementById('display-name').innerText = appData.profile.name;
+            document.getElementById('dash-total-interviews').innerText = appData.interviews.length;
+            document.getElementById('set-name').value = appData.profile.name;
+            document.getElementById('theme-select').value = appData.settings.theme;
+        }
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+            document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+            const items = document.querySelectorAll('.menu-item');
+            if(tabId === 'home') items[0].classList.add('active');
+            if(tabId === 'progress') { items[1].classList.add('active'); renderProgress(); }
+            if(tabId === 'settings') items[2].classList.add('active');
+        }
+        function goBack() { showMainApp('home'); }
+        function login() { appData.profile.name = document.getElementById('login-name').value || "Scholar"; saveData(); applyTheme(); populateVoiceList(); showMainApp('home'); }
+        function logout() { showScreen('login-screen', 'STEM Interview Pro'); }
+        function saveSettings() { appData.profile.name = document.getElementById('set-name').value; appData.settings.theme = document.getElementById('theme-select').value; appData.settings.voiceURI = document.getElementById('voice-select').value; saveData(); applyTheme(); document.getElementById('display-name').innerText = appData.profile.name; }
+        function clearData() { if(confirm("Delete all data?")) { localStorage.removeItem('interviewTrainerData'); location.reload(); } }
+        function renderProgress() {
+            const list = document.getElementById('progress-list'); list.innerHTML = '';
+            if(appData.interviews.length === 0) { list.innerHTML = '<p>No interviews yet.</p>'; document.getElementById('prog-avg-stars').innerText = "0 ⭐"; return; }
+            let tStars = 0;
+            for(let i = appData.interviews.length - 1; i >= 0; i--) {
+                let iv = appData.interviews[i]; tStars += iv.stars;
+                let sStr = "⭐".repeat(iv.stars) + "☆".repeat(5 - iv.stars);
+                list.innerHTML += `<div class="history-item"><strong>Date:</strong> ${iv.date} <br><strong>Score:</strong> <span style="color:var(--warning);">${sStr} (${iv.qCount} questions)</span></div>`;
+            }
+            document.getElementById('prog-avg-stars').innerText = `${(tStars / appData.interviews.length).toFixed(1)} ⭐`;
+        }
+
+        // --- INFINITE AI INTERVIEW LOGIC ---
+        // Massive Question Bank
+        const masterQuestionBank = [
+            "What technical skills do you bring to this role?",
+            "Can you describe a time you faced a difficult coding bug?",
+            "How do you prioritize tasks when you have multiple tight deadlines?",
+            "Explain a complex technical concept to me as if I have no tech background.",
+            "Tell me about a time you disagreed with a team member on a technical approach.",
+            "What is your favorite programming language and what are its drawbacks?",
+            "Describe a project where you had to learn a new technology on the fly.",
+            "How do you ensure your code is secure and optimized?",
+            "What is the most challenging technical project you've completed?",
+            "How do you handle negative feedback during a code review?",
+            "Walk me through your typical troubleshooting process.",
+            "Where do you see the future of AI and software development heading?",
+            "Describe a time you failed or made a major mistake on a project. What happened?",
+            "How do you keep your technical skills sharp outside of work?"
+        ];
+        
+        // Human-like conversational transitions
+        const conversationalTransitions = [
+            "That's really interesting. ", "Got it. Thank you for sharing. ", "I see what you mean. ", 
+            "Great insight. ", "Makes perfect sense. ", "Good point. Moving on, ", 
+            "Thanks for elaborating on that. ", "I appreciate that perspective. "
+        ];
+
+        let activeQuestionPool = [];
+        let currentSessionAnswers = []; 
+        let isInterviewActive = false;
+        let lastAskedQuestion = "";
+        
+        const chatBox = document.getElementById("chat-box");
+        const userInput = document.getElementById("user-input");
+        const micBtn = document.getElementById("mic-btn");
+
+        // Speech Recognition Setup
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition; let isRecording = false;
+
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition(); recognition.continuous = false; recognition.interimResults = false;
+            recognition.onresult = (event) => { userInput.value = event.results[0][0].transcript; stopMic(); };
+            recognition.onend = stopMic;
+        } else { micBtn.style.display = 'none'; }
+
+        function toggleMic() { if (!recognition) return alert("Microphone not supported."); isRecording ? (stopMic(), recognition.stop()) : (startMic(), recognition.start()); }
+        function startMic() { isRecording = true; micBtn.classList.add("recording"); }
+        function stopMic() { isRecording = false; micBtn.classList.remove("recording"); }
+
+        function startInterview() {
+            showScreen('interview-screen', '🎤 Infinite Interview Mode');
+            isInterviewActive = true; chatBox.innerHTML = '';
+            currentSessionAnswers = [];
+            // Clone the master bank so we can randomly splice from it without permanently losing questions
+            activeQuestionPool = [...masterQuestionBank]; 
+            
+            addMessage("Welcome! I'll keep asking you random questions. Click the red 'End Interview' button at the top whenever you are ready to stop.", "bot");
+            speakText("Welcome! I'll keep asking you random questions. Click the red End Interview button at the top whenever you are ready to stop.");
+            setTimeout(() => askNextQuestion(true), 4000);
+        }
+
+        function addMessage(text, sender) {
+            const msgDiv = document.createElement("div"); msgDiv.className = `message ${sender === "bot" ? "bot-message" : "user-message"}`;
+            msgDiv.innerText = text; chatBox.appendChild(msgDiv); chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function speakText(text) {
+            synth.cancel(); const utterThis = new SpeechSynthesisUtterance(text);
+            if(appData.settings.voiceURI) {
+                const selectedVoice = voices.find(v => v.voiceURI === appData.settings.voiceURI);
+                if(selectedVoice) utterThis.voice = selectedVoice;
+            }
+            synth.speak(utterThis);
+        }
+
+        function askNextQuestion(isFirstQuestion = false) {
+            if (!isInterviewActive) return;
+            
+            // If they somehow exhaust the pool, reset it
+            if (activeQuestionPool.length === 0) activeQuestionPool = [...masterQuestionBank];
+
+            // Pick a random question and remove it from the pool
+            const randomIndex = Math.floor(Math.random() * activeQuestionPool.length);
+            const question = activeQuestionPool.splice(randomIndex, 1)[0];
+            lastAskedQuestion = question;
+
+            let botSpeech = "";
+            if (isFirstQuestion) {
+                botSpeech = "Let's begin. " + question;
+            } else {
+                const trans = conversationalTransitions[Math.floor(Math.random() * conversationalTransitions.length)];
+                botSpeech = trans + question;
+            }
+
+            addMessage(botSpeech, "bot");
+            speakText(botSpeech);
+        }
+
+        function sendMessage() {
+            const text = userInput.value.trim(); if (!text) return;
+            addMessage(text, "user");
+            currentSessionAnswers.push({ question: lastAskedQuestion, answer: text });
+            userInput.value = "";
+            synth.cancel(); setTimeout(() => askNextQuestion(false), 1000);
+        }
+        function handleKeyPress(e) { if (e.key === "Enter") sendMessage(); }
+
+        function stopInterview() {
+            isInterviewActive = false; synth.cancel();
+            if(isRecording) { stopMic(); recognition.stop(); }
+            
+            if(currentSessionAnswers.length === 0) {
+                alert("Interview ended. No answers were recorded.");
+                showMainApp('home');
+            } else { finishInterview(); }
+        }
+
+        // --- DYNAMIC AI FEEDBACK ENGINE ---
+        function generateDynamicFeedback(answer) {
+            const words = answer.toLowerCase().split(/\s+/);
+            const wordCount = words.length;
+            
+            // Specific keywords to look for
+            const stemKeywords = ['python', 'java', 'javascript', 'react', 'sql', 'api', 'cloud', 'aws', 'agile', 'debug', 'algorithm', 'data', 'test', 'team', 'design', 'optimize', 'secure', 'learn', 'git'];
+            const foundWords = stemKeywords.filter(kw => words.some(w => w.includes(kw)));
+            
+            let feedback = ""; let stars = 0;
+
+            // Varied templates so it doesn't sound robotic
+            const shortTemplates = [
+                "Your response was quite brief. Try to elaborate using the STAR method.",
+                "This is a bit short. Interviewers love detailed examples.",
+                "You could expand on this. What specific actions did you take?"
+            ];
+            const goodTemplates = [
+                "Great level of detail!",
+                "Solid answer with good context.",
+                "You explained your thought process well here."
+            ];
+
+            if (wordCount < 15) {
+                stars = Math.floor(Math.random() * 2) + 2; // 2 or 3 stars
+                feedback += shortTemplates[Math.floor(Math.random() * shortTemplates.length)];
+            } else {
+                stars = Math.floor(Math.random() * 2) + 4; // 4 or 5 stars
+                feedback += goodTemplates[Math.floor(Math.random() * goodTemplates.length)];
+            }
+
+            // Keyword analysis logic
+            if (foundWords.length > 0) {
+                feedback += ` Mentioning concepts like '${foundWords[0]}' strengthens your answer.`;
+            } else if (wordCount >= 15) {
+                feedback += " To push this to the next level, try dropping specific technical terms or tools you used.";
+            } else {
+                feedback += " Don't be afraid to get technical and mention specific tools.";
+            }
+
+            return { feedback, stars };
+        }
+
+        function finishInterview() {
+            showScreen('feedback-screen', '📋 Results');
+            isInterviewActive = false;
+            const feedbackList = document.getElementById('feedback-list'); feedbackList.innerHTML = '';
+            
+            let totalStarsCalculated = 0;
+
+            currentSessionAnswers.forEach((item) => {
+                const analysis = generateDynamicFeedback(item.answer);
+                totalStarsCalculated += analysis.stars;
+
+                feedbackList.innerHTML += `
+                    <div class="card" style="margin-bottom: 10px;">
+                        <strong>Q: ${item.question}</strong><br>
+                        <em style="color:#777; font-size: 0.9rem;">Your Answer: "${item.answer}"</em><br>
+                        <div style="margin-top: 8px; color: var(--secondary);"><strong>AI Feedback:</strong> ${analysis.feedback}</div>
+                    </div>
+                `;
+            });
+
+            const finalStars = Math.round(totalStarsCalculated / currentSessionAnswers.length);
+            
+            // Save to LocalStorage
+            appData.interviews.push({
+                date: new Date().toLocaleDateString() + " " + new Date().toLocaleTimeString(),
+                stars: finalStars,
+                qCount: currentSessionAnswers.length,
+                details: currentSessionAnswers
+            });
+            saveData();
+
+            // Animate UI Stars
+            document.querySelectorAll('.star').forEach(s => s.classList.remove('filled'));
+            for(let i=1; i<=finalStars; i++) { setTimeout(() => { document.getElementById(`star-${i}`).classList.add('filled'); }, i * 300); }
+
+            const greeting = document.getElementById('feedback-greeting');
+            const summary = document.getElementById('feedback-summary');
+            summary.innerText = `You answered ${currentSessionAnswers.length} questions.`;
+
+            if (finalStars === 5) greeting.innerText = "🎉 Outstanding!";
+            else if (finalStars >= 3) greeting.innerText = "👍 Solid effort!";
+            else greeting.innerText = "💪 Keep practicing!";
+        }
+        
+        applyTheme();
+    </script>
+</body>
+</html>
